@@ -310,6 +310,101 @@ export class TicketyClient extends EventEmitter {
   public listen(): Application;
 }
 
+// --- REST API ---
+
+export interface ApiConfig {
+  key: string;
+  baseUrl?: string;
+}
+
+export interface SupportHours {
+  status: "open" | "reduced" | "emergency" | "closed";
+  nextOpenAt: string | null;
+  closesAt: string | null;
+  deniesWhenClosed: boolean;
+}
+
+export interface PanelQuestion {
+  question: string;
+  style: string;
+  required: boolean;
+  minLength: number;
+  maxLength: number;
+  minChoices: number;
+  maxChoices: number;
+  choices: string[];
+}
+
+export interface Panel {
+  id: string;
+  name: string;
+  enabled: boolean;
+  questions: PanelQuestion[];
+  supportHours: SupportHours | null;
+}
+
+export interface Ticket {
+  id: string;
+  panelId: string;
+  channelId: string;
+  creatorId: string;
+  users: string[];
+  open: boolean;
+  claimerId: string | null;
+  priority: number | null;
+  openedAt: string;
+  closedAt: string | null;
+  closeReason: string | null;
+}
+
+export interface CreateTicketOptions {
+  panelId: string;
+  userId: string;
+  answers?: (string | string[])[];
+}
+
+export interface CreateTicketRequestOptions {
+  /** Defaults to a random UUID. Reuse it to retry the same ticket later. */
+  idempotencyKey?: string;
+  /** How many times to resend after a lost answer, bot_unavailable or ticket_pending. Defaults to 2. */
+  retries?: number;
+}
+
+export interface CreatedTicket {
+  ticket: Ticket;
+  supportHours: SupportHours | null;
+  /** True when an earlier request with the same key had already opened it. */
+  replayed: boolean;
+}
+
+export interface TicketFilters {
+  userId?: string;
+  panelId?: string;
+  status?: "open" | "closed";
+  limit?: number;
+  before?: string;
+}
+
+export class TicketyApiError extends Error {
+  status: number;
+  code: string;
+  /** Seconds from the Retry-After header, when there is one. */
+  retryAfter: number | null;
+}
+
+/**
+ * Client for the Tickety REST API
+ */
+export class TicketyApi {
+  constructor(config: ApiConfig);
+
+  public getPanels(): Promise<Panel[]>;
+  public createTicket(ticket: CreateTicketOptions, options?: CreateTicketRequestOptions): Promise<CreatedTicket>;
+  public getTickets(filters?: TicketFilters): Promise<Ticket[]>;
+  public getTicket(ticketId: string): Promise<Ticket>;
+  public closeTicket(ticketId: string, reason?: string): Promise<Ticket>;
+}
+
 declare module "node:events" {
   interface EventEmitter {
     emit(event: string | symbol, ...args: any[]): boolean;

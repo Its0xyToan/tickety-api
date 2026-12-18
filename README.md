@@ -18,6 +18,7 @@ Install this project with npm, pnpm or yarn
 - 🪶 Type definition
 - ➕ Supports ESM and CJS
 - 🧬 Adapters for existing web servers
+- 🌐 REST client for the Tickets API
 
 
 ## Documentation ❓
@@ -91,6 +92,36 @@ tickety.on("application.submit", async (application) => { // When a ticket is cr
    const firstQuestionImageUrl = await application.questions[0].upload.fetch({ format: "json" })
 })
 ```
+
+## REST API 🌐
+Open, read and close tickets with an API key from your dashboard (Settings, API and HTTP Events). Requires Node 18+.
+
+```javascript
+import { TicketyApi, TicketyApiError } from "tickety-api"
+
+const api = new TicketyApi({ key: "tky_..." })
+
+const panels = await api.getPanels()
+
+try {
+  const { ticket, supportHours, replayed } = await api.createTicket({
+    panelId: panels[0].id,
+    userId: "987654321098765432",
+    answers: ["Steve", "Someone griefed my base"],
+  })
+  console.log(`Opened ${ticket.id} in <#${ticket.channelId}>`)
+  if (supportHours?.status === "closed") console.log("Support is closed right now")
+} catch (error) {
+  if (error instanceof TicketyApiError) console.log(error.code, error.message, error.retryAfter)
+}
+
+const open = await api.getTickets({ userId: "987654321098765432", status: "open" })
+await api.closeTicket(open[0].id, "Solved")
+```
+
+`createTicket` sends an `Idempotency-Key` and retries a lost answer with it, so a ticket is never opened twice. Pass your own `idempotencyKey` to retry the same ticket later.
+
+Full API docs: https://tickety.top/docs/api/tickets
 
 ## Using with Existing Web Servers 🔌
 
