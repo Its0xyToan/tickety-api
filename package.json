@@ -1,6 +1,6 @@
 {
   "name": "tickety-api",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "A wrapper for tickety's post api, now with v3 !",
   "type": "commonjs",
   "main": "./build/index.cjs",
